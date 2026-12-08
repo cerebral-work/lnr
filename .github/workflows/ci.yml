@@ -50,9 +50,12 @@ jobs:
           LNR_LIVE_CONTRACT_KEY: ${{ secrets.LINEAR_API_KEY }}
         run: |
           # Preserve bun test's exit status while capturing the full-suite log
-          # directly to file (avoids >64 KiB burst stdout stalling Kata's exec pipe).
-          if ! bun test > "${RUNNER_TEMP}/bun-test.log" 2>&1; then
-            tail -n 150 "${RUNNER_TEMP}/bun-test.log"
+          # directly to file (avoids >64 KiB burst stdout stalling Kata's exec pipe)
+          # and pass --timeout=30000 for multi-spawn CLI tests over Kata virtiofs.
+          if ! bun test --timeout=30000 > "${RUNNER_TEMP}/bun-test.log" 2>&1; then
+            grep -E -B 2 -A 10 "\(fail\)|::error" "${RUNNER_TEMP}/bun-test.log" || true
+            tail -n 40 "${RUNNER_TEMP}/bun-test.log"
+            sleep 1
             exit 1
           fi
           tail -n 40 "${RUNNER_TEMP}/bun-test.log"

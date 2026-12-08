@@ -195,7 +195,7 @@ fn run_bun(root: &Path) -> ExitCode {
     let steps: [&[&str]; 4] = [
         &["install", "--frozen-lockfile"],
         &["run", "typecheck"],
-        &["test"],
+        &["test", "--timeout=30000"],
         &["run", "build"],
     ];
     exit_code(steps.iter().all(|args| gate::run(root, "bun", args)))
