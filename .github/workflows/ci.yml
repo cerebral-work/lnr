@@ -49,9 +49,13 @@ jobs:
           # they self-skip when the secret is absent (e.g. forks).
           LNR_LIVE_CONTRACT_KEY: ${{ secrets.LINEAR_API_KEY }}
         run: |
-          # Preserve bun test's exit status while capturing the full-suite log.
-          set -o pipefail
-          bun test 2>&1 | tee "${RUNNER_TEMP}/bun-test.log"
+          # Preserve bun test's exit status while capturing the full-suite log
+          # directly to file (avoids >64 KiB burst stdout stalling Kata's exec pipe).
+          if ! bun test > "${RUNNER_TEMP}/bun-test.log" 2>&1; then
+            tail -n 150 "${RUNNER_TEMP}/bun-test.log"
+            exit 1
+          fi
+          tail -n 40 "${RUNNER_TEMP}/bun-test.log"
 
       - name: Verify live-contract tests ran (not skipped)
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
@@ -189,4 +193,9 @@ jobs:
           pr-comment: "false"
           manifest-key: ci-xtask
       - name: cargo xtask ci
-        run: cargo xtask ci
+        run: |
+          if ! cargo xtask ci > "${RUNNER_TEMP}/xtask-ci.log" 2>&1; then
+            tail -n 150 "${RUNNER_TEMP}/xtask-ci.log"
+            exit 1
+          fi
+          tail -n 40 "${RUNNER_TEMP}/xtask-ci.log"
