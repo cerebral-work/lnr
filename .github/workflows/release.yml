@@ -233,7 +233,11 @@ jobs:
             -k "$KEYCHAIN" -T /usr/bin/codesign
 
           # Make the keychain available to codesign
-          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | sed 's/"//g')
+          keychain_search_paths=("$KEYCHAIN")
+          while IFS= read -r existing_keychain; do
+            keychain_search_paths+=("$existing_keychain")
+          done < <(security list-keychains -d user | sed 's/^[[:space:]]*"//; s/"[[:space:]]*$//')
+          security list-keychains -d user -s "${keychain_search_paths[@]}"
 
           # Extract the Developer ID identity name for codesign
           IDENTITY=$(security find-identity -p codesigning "$KEYCHAIN" | grep "Developer ID Application" | head -1 | sed 's/.*"\(.*\)".*/\1/')
